@@ -1,0 +1,383 @@
+@import "tailwindcss";
+
+:root {
+  /* Warm foundation */
+  --bg: #FBFAF9;
+  --surface: #FFFFFF;
+  --surface-soft: #F4F3F2;
+  --surface-sunken: #EFEEED;
+
+  /* Primary typography */
+  --ink: #29333D;
+  --ink-strong: #232E38;
+  --ink-secondary: #505B65;
+  --muted: #7D8790;
+
+  /* Sky palette */
+  --sky-50: #F4F8FC;
+  --sky-100: #EAF3FC;
+  --sky-200: #D4E5F7;
+  --sky-300: #B5D2F0;
+  --sky-500: #6399CF;
+  --sky-600: #3F7EB8;
+  --sky-700: #2F6FAE;
+  --sky-800: #285B8D;
+
+  /* Glass surfaces */
+  --glass-light: rgba(255, 255, 255, 0.78);
+  --glass-white: rgba(255, 255, 255, 0.88);
+  --glass-on-media: rgba(255, 255, 255, 0.20);
+  --glass-border: rgba(255, 255, 255, 0.38);
+
+  /* Media treatment */
+  --video-overlay: rgba(15, 39, 66, 0.36);
+  --video-overlay-strong: rgba(15, 39, 66, 0.52);
+  --inverse-ink: #FFFFFF;
+
+  /* Subtle separation */
+  --line: rgba(41, 51, 61, 0.06);
+
+  /* Typography */
+  --font: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-btn: "Plus Jakarta Sans", "Poppins", system-ui, -apple-system, sans-serif;
+
+  /* Layout */
+  --container: 1200px;
+  --nav-h: 72px;
+  --control-h: 56px;
+
+  /* Radius */
+  --r-sm: 16px;
+  --r-md: 24px;
+  --r-lg: 32px;
+  --r-xl: 44px;
+  --r-2xl: 64px;
+  --r-section: 96px;
+  --r-pill: 9999px;
+
+  /* Spacing */
+  --s-1: 10px;
+  --s-2: 20px;
+  --s-3: 30px;
+  --s-4: 40px;
+  --s-5: 70px;
+  --s-6: 120px;
+
+  /* Shadows */
+  --shadow-1: 0 8px 24px rgba(31, 45, 58, 0.07), 0 2px 6px rgba(31, 45, 58, 0.04);
+  --shadow-2: 0 20px 50px rgba(31, 45, 58, 0.11), 0 4px 16px rgba(31, 45, 58, 0.05);
+  --shadow-glass: 0 12px 40px rgba(23, 42, 61, 0.10);
+  --shadow-sky: 0 16px 42px rgba(47, 111, 174, 0.28);
+
+  /* Type scale */
+  --text-display: clamp(2.5rem, 5.5vw, 4.25rem);
+  --text-cinematic: clamp(2.75rem, 7vw, 5.5rem);
+  --text-h2: clamp(1.85rem, 3.5vw, 2.75rem);
+  --text-h3: 1.5rem;
+  --text-body: 1.125rem;
+  --text-small: 0.9375rem;
+
+  --lh-display: 1.05;
+  --lh-cinematic: 0.98;
+  --lh-body: 1.65;
+
+  --track-display: -0.04em;
+  --track-body: -0.01em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  position: relative;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* Custom scrollbar matching soft shell warm aesthetic */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-soft);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sky-200);
+  border-radius: 9999px;
+  border: 2px solid var(--surface-soft);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sky-300);
+}
+
+/* Utilities according to Soft Shell Open Sky system */
+.site-container {
+  width: min(var(--container), calc(100% - 2 * 16px));
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    width: min(var(--container), calc(100% - 2 * 24px));
+  }
+}
+
+@media (min-width: 768px) {
+  .site-container {
+    width: min(var(--container), calc(100% - 2 * 48px));
+  }
+}
+
+/* No-scrollbar utility for clean horizontal overflow swipe */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.shell {
+  padding: 14px;
+  background: var(--surface-soft);
+  border-radius: 28px;
+  box-shadow: var(--shadow-2);
+}
+
+@media (min-width: 640px) {
+  .shell {
+    padding: 24px;
+    border-radius: var(--r-2xl);
+  }
+}
+
+.shell-inner {
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 22px;
+}
+
+@media (min-width: 640px) {
+  .shell-inner {
+    padding: 26px;
+    border-radius: 40px;
+  }
+}
+
+.shell-media {
+  width: 100%;
+  aspect-ratio: 1.74;
+  object-fit: cover;
+  border-radius: 24px;
+}
+
+.shell-sky {
+  background: var(--sky-100);
+  border-radius: 28px;
+  padding: 20px;
+}
+
+@media (min-width: 640px) {
+  .shell-sky {
+    border-radius: var(--r-2xl);
+    padding: 28px;
+  }
+}
+
+/* Button System Tokens */
+.btn-pill {
+  min-height: 38px;
+  height: auto;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-btn);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+              background-color 220ms ease,
+              box-shadow 220ms ease,
+              color 220ms ease;
+  text-decoration: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 374px) {
+  .btn-pill {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (min-width: 640px) {
+  .btn-pill {
+    min-height: 46px;
+    height: 46px;
+    padding-inline: 24px;
+    gap: 8px;
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (min-width: 1024px) {
+  .btn-pill {
+    min-height: var(--control-h);
+    height: var(--control-h);
+    padding-inline: 28px;
+    font-size: 1rem;
+  }
+}
+
+.btn-primary {
+  background: var(--sky-700);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-1);
+}
+.btn-primary:hover {
+  background: var(--sky-800);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sky);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.btn-secondary:hover {
+  background: var(--sky-50);
+  transform: translateY(-2px);
+}
+
+.btn-soft {
+  background: var(--sky-100);
+  color: var(--sky-800);
+  box-shadow: none;
+}
+.btn-soft:hover {
+  background: var(--sky-200);
+  transform: translateY(-2px);
+}
+
+.btn-on-sky {
+  background: #FFFFFF;
+  color: var(--ink-strong);
+  box-shadow: var(--shadow-2);
+}
+.btn-on-sky:hover {
+  background: var(--sky-50);
+  transform: translateY(-2px);
+}
+
+.btn-glass {
+  background: var(--glass-on-media);
+  color: #FFFFFF;
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.32);
+  transform: translateY(-2px);
+}
+
+/* Stat font family matching the website design system (Plus Jakarta Sans & Manrope) */
+.font-stat {
+  font-family: "Plus Jakarta Sans", "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "tnum" on, "lnum" on;
+}
+
+/* Stat Tray — 2x2 grid on mobile/tablet, 4 equal columns on desktop */
+.tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 20px 12px;
+  background: #F2F5F8;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.85),
+    inset 0 -4px 6px rgba(41, 51, 61, 0.04);
+}
+
+@media (min-width: 480px) {
+  .tray {
+    gap: 16px;
+    padding: 24px 16px;
+  }
+}
+
+@media (min-width: 640px) {
+  .tray {
+    gap: 24px;
+    padding: 28px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .tray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding: 32px 28px;
+  }
+}
+
+/* Glass surface */
+.glass-surface {
+  background: var(--glass-light);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--shadow-glass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
