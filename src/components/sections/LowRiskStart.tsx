@@ -10,6 +10,7 @@ export function LowRiskStart({ onOpenBooking }: LowRiskStartProps) {
   const [url, setUrl] = useState('');
   const [email, setEmail] = useState('');
   const [primaryConcern, setPrimaryConcern] = useState('High bounce rate / visitors leave');
+  const [companyWebsite, setCompanyWebsite] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +24,7 @@ export function LowRiskStart({ onOpenBooking }: LowRiskStartProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     const urlCheck = validateWebsiteUrl(url);
@@ -39,24 +41,31 @@ export function LowRiskStart({ onOpenBooking }: LowRiskStartProps) {
     setIsSubmitting(true);
 
     try {
-      await fetch('https://formsubmit.co/ajax/raigenlabs@gmail.com', {
+      const response = await fetch('/api/website-review', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({
-          _subject: `New Free Website Review Request: ${urlCheck.normalizedUrl || url}`,
           websiteUrl: urlCheck.normalizedUrl || url,
           workEmail: email.trim(),
-          primaryConcern,
-          _captcha: 'false',
-          _template: 'table'
+          primaryFocus: primaryConcern,
+          websiteSource: typeof window !== 'undefined' ? window.location.href : undefined,
+          companyWebsite
         })
       });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.ok) {
+        setError(data?.error || 'Unable to submit your review request right now. Please try again.');
+        return;
+      }
+
       setSubmitted(true);
-    } catch (err) {
-      setSubmitted(true);
+    } catch {
+      setError('Network error while sending your request. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -117,6 +126,16 @@ export function LowRiskStart({ onOpenBooking }: LowRiskStartProps) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6 text-left">
+              <input
+                type="text"
+                name="companyWebsite"
+                value={companyWebsite}
+                onChange={(e) => setCompanyWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               {error && (
                 <div className="p-4 rounded-2xl bg-[#FFEBEE] border border-[#FFCDD2] text-[#C62828] text-sm font-medium">
                   {error}

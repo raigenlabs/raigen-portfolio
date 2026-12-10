@@ -13,6 +13,7 @@ export function WebsiteReviewModal({ isOpen, onClose, onOpenBooking }: WebsiteRe
   const [url, setUrl] = useState('');
   const [email, setEmail] = useState('');
   const [primaryFriction, setPrimaryFriction] = useState('Visitors leave without taking action');
+  const [companyWebsite, setCompanyWebsite] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export function WebsiteReviewModal({ isOpen, onClose, onOpenBooking }: WebsiteRe
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     const urlCheck = validateWebsiteUrl(url);
@@ -52,26 +54,31 @@ export function WebsiteReviewModal({ isOpen, onClose, onOpenBooking }: WebsiteRe
     setIsSubmitting(true);
 
     try {
-      // Dispatches directly to raigenlabs@gmail.com via FormSubmit AJAX API
-      await fetch('https://formsubmit.co/ajax/raigenlabs@gmail.com', {
+      const response = await fetch('/api/website-review', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({
-          _subject: `New Free Website Review Request: ${urlCheck.normalizedUrl || url}`,
           websiteUrl: urlCheck.normalizedUrl || url,
           workEmail: email.trim(),
-          primaryFriction,
-          _captcha: 'false',
-          _template: 'table'
+          primaryFocus: primaryFriction,
+          websiteSource: typeof window !== 'undefined' ? window.location.href : undefined,
+          companyWebsite
         })
       });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.ok) {
+        setError(data?.error || 'Unable to submit your review request right now. Please try again.');
+        return;
+      }
+
       setSubmitted(true);
-    } catch (err) {
-      // Graceful fallback: mark as submitted
-      setSubmitted(true);
+    } catch {
+      setError('Network error while sending your request. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -167,6 +174,16 @@ export function WebsiteReviewModal({ isOpen, onClose, onOpenBooking }: WebsiteRe
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              <input
+                type="text"
+                name="companyWebsite"
+                value={companyWebsite}
+                onChange={(e) => setCompanyWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               {error && (
                 <div className="p-3 rounded-xl bg-[#FFEBEE] text-[#C62828] text-xs font-semibold">
                   {error}

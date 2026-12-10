@@ -14,6 +14,7 @@ export function StrategyCallModal({ isOpen, onClose }: StrategyCallModalProps) {
   const [projectType, setProjectType] = useState('High-Conversion Landing Page');
   const [selectedDate, setSelectedDate] = useState('Tomorrow, 2:00 PM EST');
   const [projectGoal, setProjectGoal] = useState('');
+  const [companyWebsite, setCompanyWebsite] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export function StrategyCallModal({ isOpen, onClose }: StrategyCallModalProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     if (!name.trim()) {
@@ -61,28 +63,33 @@ export function StrategyCallModal({ isOpen, onClose }: StrategyCallModalProps) {
     setIsSubmitting(true);
 
     try {
-      // Dispatches directly to raigenlabs@gmail.com via FormSubmit AJAX API
-      await fetch('https://formsubmit.co/ajax/raigenlabs@gmail.com', {
+      const response = await fetch('/api/book-meeting', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({
-          _subject: `New Strategy Call: ${name} (${projectType})`,
           name: name.trim(),
           email: email.trim(),
           projectType,
           selectedDate,
-          projectOverview: projectGoal.trim() || 'No overview provided',
-          _captcha: 'false',
-          _template: 'table'
+          projectGoal: projectGoal.trim(),
+          websiteSource: typeof window !== 'undefined' ? window.location.href : undefined,
+          companyWebsite
         })
       });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.ok) {
+        setError(data?.error || 'Unable to submit your booking request right now. Please try again.');
+        return;
+      }
+
       setSubmitted(true);
-    } catch (err) {
-      // Graceful fallback: still mark as submitted to not disrupt UX
-      setSubmitted(true);
+    } catch {
+      setError('Network error while sending your request. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -170,6 +177,16 @@ export function StrategyCallModal({ isOpen, onClose }: StrategyCallModalProps) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              <input
+                type="text"
+                name="companyWebsite"
+                value={companyWebsite}
+                onChange={(e) => setCompanyWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               {/* Exclusivity pill */}
               <div className="p-3.5 rounded-2xl bg-[#F4F8FC] border border-[#D4E5F7] flex items-center gap-2.5 text-xs text-[#285B8D]">
                 <ShieldCheck className="w-4 h-4 text-[#2F6FAE] shrink-0" />
