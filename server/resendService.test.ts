@@ -234,3 +234,84 @@ test('escapeHtml neutralizes HTML special characters', () => {
     '&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt; &amp;'
   );
 });
+
+test('validateAndSendBookingEmail strips accidental outer quotes from Vercel env vars and rejects malformed BOOKING_FROM_EMAIL', async () => {
+  resetRateLimitForTests();
+  let captured: CapturedEmailPayload | null = null;
+
+  await withEnv(
+    {
+      RESEND_API_KEY: '"re_test_dummy_key"',
+      BOOKING_NOTIFICATION_EMAIL: '"owner@gmail.com"',
+      BOOKING_FROM_EMAIL: '"raigen. <bookings@yourdomain.com>"',
+    },
+    async () => {
+      const res = await validateAndSendBookingEmail(
+        {
+          name: 'Jordan Lee',
+          email: 'jordan@example.com',
+          projectType: 'MVP & Founder Interface',
+          selectedDate: 'Friday, 3:00 PM EST',
+        },
+        { ip: '198.51.100.40' },
+        createMockResendFactory(async (payload) => {
+          captured = payload;
+          return { data: { id: 'email_quoted_env' }, error: null };
+        })
+      );
+
+      assert.equal(res.ok, true);
+      assert.ok(captured);
+      assert.equal(captured.from, 'raigen. <bookings@yourdomain.com>');
+      assert.deepEqual(captured.to, ['owner@gmail.com']);
+    }
+  );
+
+  await withEnv(
+    {
+      RESEND_API_KEY: 're_test_dummy_key',
+      BOOKING_NOTIFICATION_EMAIL: 'owner@gmail.com',
+      BOOKING_FROM_EMAIL: 'yourdomain.com',
+    },
+    async () => {
+      const badFrom = await validateAndSendBookingEmail(
+        {
+          name: 'Jordan Lee',
+          email: 'jordan@example.com',
+          projectType: 'MVP & Founder Interface',
+          selectedDate: 'Friday, 3:00 PM EST',
+        },
+        { ip: '198.51.100.41' }
+      );
+      assert.equal(badFrom.ok, false);
+      assert.equal(badFrom.status, 503);
+      if (!badFrom.ok) assert.equal(badFrom.code, 'INVALID_FROM_EMAIL');
+    }
+  );
+
+  await withEnv(
+    {
+      RESEND_API_KEY: 're_test_dummy_key',
+      BOOKING_NOTIFICATION_EMAIL: 'owner@gmail.com',
+      BOOKING_FROM_EMAIL: 'bookings@yourdomain.com',
+    },
+    async () => {
+      const unverified = await validateAndSendBookingEmail(
+        {
+          name: 'Jordan Lee',
+          email: 'jordan@example.com',
+          projectType: 'MVP & Founder Interface',
+          selectedDate: 'Friday, 3:00 PM EST',
+        },
+        { ip: '198.51.100.42' },
+        createMockResendFactory(async () => ({
+          data: null,
+          error: { statusCode: 422, message: 'The yourdomain.com domain is not verified.' },
+        }))
+      );
+      assert.equal(unverified.ok, false);
+      if (!unverified.ok) assert.equal(unverified.code, 'SENDER_NOT_VERIFIED');
+    }
+  );
+});
+

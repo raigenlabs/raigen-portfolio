@@ -32,7 +32,52 @@ const DEFAULT_FROM_EMAIL = 'raigen. Bookings <onboarding@resend.dev>';
 
 const rateLimitStore = new Map<string, number[]>();
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_REGEX = /^[^\s@"',;<>\\]+@[^\s@"',;<>\\]+\.[^\s@"',;<>\\]{2,}$/;
+
+function stripWrappingQuotes(value: string | undefined): string {
+  let cleaned = (value || '').trim();
+  while (
+    cleaned.length >= 2 &&
+    ((cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+      (cleaned.startsWith("'") && cleaned.endsWith("'")))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned;
+}
+
+function normalizeFromEmail(rawValue: string | undefined):
+  | { ok: true; fromEmail: string }
+  | ServiceError {
+  const cleaned = stripWrappingQuotes(rawValue);
+  if (!cleaned) {
+    return { ok: true, fromEmail: DEFAULT_FROM_EMAIL };
+  }
+
+  if (EMAIL_REGEX.test(cleaned)) {
+    return { ok: true, fromEmail: cleaned };
+  }
+
+  const angleMatch = cleaned.match(/^(.*)<([^<>]+)>$/);
+  if (angleMatch) {
+    const rawName = stripWrappingQuotes(angleMatch[1]).replace(/[\r\n]+/g, ' ').trim();
+    const addr = stripWrappingQuotes(angleMatch[2]);
+    if (EMAIL_REGEX.test(addr)) {
+      return {
+        ok: true,
+        fromEmail: rawName ? `${rawName} <${addr}>` : addr,
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 503,
+    code: 'INVALID_FROM_EMAIL',
+    error:
+      'Invalid BOOKING_FROM_EMAIL configuration on server. Use an email like "bookings@yourdomain.com" or "Brand Name <bookings@yourdomain.com>" without extra outer quotes.',
+  };
+}
 
 export function escapeHtml(input: string): string {
   return input
@@ -106,7 +151,7 @@ function getResendConfig(): {
   toEmail: string;
   fromEmail: string;
 } | ServiceError {
-  const apiKey = process.env.RESEND_API_KEY?.trim() || '';
+  const apiKey = stripWrappingQuotes(process.env.RESEND_API_KEY);
   if (!apiKey) {
     return {
       ok: false,
@@ -116,7 +161,7 @@ function getResendConfig(): {
     };
   }
 
-  const toEmail = process.env.BOOKING_NOTIFICATION_EMAIL?.trim() || '';
+  const toEmail = stripWrappingQuotes(process.env.BOOKING_NOTIFICATION_EMAIL);
   if (!toEmail || !EMAIL_REGEX.test(toEmail)) {
     return {
       ok: false,
@@ -126,14 +171,16 @@ function getResendConfig(): {
     };
   }
 
-  const rawFrom = process.env.BOOKING_FROM_EMAIL?.trim() || '';
-  const fromEmail = rawFrom || DEFAULT_FROM_EMAIL;
+  const normalizedFrom = normalizeFromEmail(process.env.BOOKING_FROM_EMAIL);
+  if (!normalizedFrom.ok) {
+    return normalizedFrom;
+  }
 
   return {
     ok: true,
     apiKey,
     toEmail,
-    fromEmail,
+    fromEmail: normalizedFrom.fromEmail,
   };
 }
 
@@ -197,6 +244,12 @@ function mapResendError(err: unknown): ServiceError {
   const rawMessage = typeof errObj.message === 'string' ? errObj.message : '';
   const lower = rawMessage.toLowerCase();
 
+  console.warn('[resend] email delivery failed', {
+    statusCode,
+    name: errObj.name || 'ResendError',
+    message: rawMessage.slice(0, 300),
+  });
+
   if (statusCode === 401 || lower.includes('api key is invalid') || lower.includes('unauthorized')) {
     return {
       ok: false,
@@ -206,12 +259,15 @@ function mapResendError(err: unknown): ServiceError {
     };
   }
 
-  if (statusCode === 403 && (lower.includes('domain') || lower.includes('verify') || lower.includes('testing emails'))) {
+  if (
+    (statusCode === 403 || statusCode === 422) &&
+    (lower.includes('domain') || lower.includes('verify') || lower.includes('testing emails'))
+  ) {
     return {
       ok: false,
       status: 502,
       code: 'SENDER_NOT_VERIFIED',
-      error: 'Sender domain is not verified in Resend. Verify your domain or use onboarding@resend.dev to send to your Resend account email.',
+      error: 'Sender domain is not verified in Resend. Verify your domain in Resend or clear BOOKING_FROM_EMAIL to use onboarding@resend.dev for testing.',
     };
   }
 
@@ -225,6 +281,33 @@ function mapResendError(err: unknown): ServiceError {
   }
 
   if (statusCode === 422 || statusCode === 400) {
+    if (lower.includes('from')) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_FROM_ADDRESS',
+        error: 'Resend rejected the sender address (BOOKING_FROM_EMAIL). Use an email on your verified domain like "bookings@yourdomain.com" or "Brand Name <bookings@yourdomain.com>".',
+      };
+    }
+
+    if (lower.includes('to')) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_RECIPIENT_ADDRESS',
+        error: 'Resend rejected the notification recipient address (BOOKING_NOTIFICATION_EMAIL). Verify it is a plain, valid email address.',
+      };
+    }
+
+    if (lower.includes('reply_to') || lower.includes('reply-to')) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_REPLY_TO_ADDRESS',
+        error: 'Please enter a valid email address and try again.',
+      };
+    }
+
     return {
       ok: false,
       status: 400,
