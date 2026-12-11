@@ -34,7 +34,6 @@ export function createApp() {
 
   app.use(express.json({ limit: '16kb' }));
 
-  // Handle malformed JSON or oversized body errors cleanly as JSON
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (err && typeof err === 'object') {
       const e = err as { type?: string; status?: number };
@@ -144,7 +143,6 @@ async function startServer() {
   });
 }
 
-// Start HTTP listener when run directly (skip if imported by tests)
 const isEntryPoint =
   typeof process !== 'undefined' &&
   Array.isArray(process.argv) &&

@@ -72,7 +72,6 @@ export function checkRateLimit(clientIp: string): { allowed: boolean; retryAfter
   const now = Date.now();
   const windowStart = now - RATE_LIMIT_WINDOW_MS;
 
-  // Periodic cleanup if store grows
   if (rateLimitStore.size > 1000) {
     for (const [k, timestamps] of rateLimitStore.entries()) {
       const recent = timestamps.filter((t) => t > windowStart);
@@ -262,7 +261,6 @@ export async function validateAndSendBookingEmail(
   if (!parsed.ok) return parsed;
   const payload = parsed.data;
 
-  // Honeypot check (must remain blank for human users)
   const honeypot = sanitizeSingleLine(payload.companyWebsite, 200);
   if (honeypot.length > 0) {
     return {
@@ -463,7 +461,6 @@ export async function validateAndSendReviewEmail(
   if (!parsed.ok) return parsed;
   const payload = parsed.data;
 
-  // Honeypot check
   const honeypot = sanitizeSingleLine(payload.companyWebsite, 200);
   if (honeypot.length > 0) {
     return {
