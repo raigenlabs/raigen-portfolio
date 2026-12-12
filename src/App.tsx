@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { FloatingNav } from './components/navigation/FloatingNav';
 import { Hero } from './components/sections/Hero';
 import { TheProblem } from './components/sections/TheProblem';
@@ -189,6 +190,8 @@ export default function App() {
         onClose={() => setIsReviewOpen(false)}
         onOpenBooking={() => setIsBookingOpen(true)}
       />
+
+      <Analytics />
     </div>
   );
 }
